@@ -5,8 +5,11 @@ using UnityEngine;
 
 namespace PureMvcDemo.Views
 {
+    // View 是纯 Unity 显示层：负责画面、按钮事件和日志显示。
+    // 它不直接访问 Proxy，也不直接执行 Command，这样界面和业务逻辑可以分开。
     public sealed class DemoScreen : MonoBehaviour
     {
+        // 暴露给 Mediator 的界面事件。View 只说“发生了什么”，不决定“怎么处理”。
         public event Action StartClicked;
         public event Action<string> RoleSelected;
         public event Action<string> StepClicked;
@@ -22,6 +25,7 @@ namespace PureMvcDemo.Views
 
         public void RenderSnapshot(LearningProgressSnapshot snapshot)
         {
+            // Mediator 传入 Proxy 创建的状态快照，View 根据快照重绘界面。
             _snapshot = snapshot;
         }
 
@@ -29,6 +33,7 @@ namespace PureMvcDemo.Views
         {
             if (string.IsNullOrEmpty(message)) return;
 
+            // 同一条日志既显示在 Game 面板，也输出到 Unity Console，便于学习和调试。
             Debug.Log("[PureMVC 示例] " + message);
 
             _logs.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + message);
@@ -42,6 +47,7 @@ namespace PureMvcDemo.Views
         {
             EnsureStyles();
 
+            // 使用 IMGUI 保持示例轻量，重点放在 PureMVC 流程而不是 UI 系统本身。
             float maxHeight = Mathf.Max(360f, Screen.height - 48f);
             _windowRect.height = Mathf.Min(680f, maxHeight);
             _windowRect = GUILayout.Window(GetInstanceID(), _windowRect, DrawWindow, "PureMVC 学习流程示例");
@@ -49,6 +55,7 @@ namespace PureMvcDemo.Views
 
         private void DrawWindow(int windowId)
         {
+            // 这行文字对应本示例的完整消息链路。
             GUILayout.Label("流程：界面 -> Mediator -> Facade.Send -> Command -> Proxy -> 通知 -> Mediator -> 界面", _smallText);
             GUILayout.Space(6f);
 
@@ -122,6 +129,7 @@ namespace PureMvcDemo.Views
             for (int i = 0; i < _snapshot.Steps.Count; i++)
             {
                 LearningStep step = _snapshot.Steps[i];
+                // 未开始学习或已完成的步骤不可点击，业务规则仍由 Proxy 做最终判断。
                 GUI.enabled = _snapshot.LearningStarted && !step.Completed;
 
                 string prefix = step.Completed ? "[已完成] " : "[执行] ";
@@ -159,6 +167,7 @@ namespace PureMvcDemo.Views
 
         private void EnsureStyles()
         {
+            // GUIStyle 只初始化一次，避免 OnGUI 每帧重复创建样式对象。
             if (_smallText != null) return;
 
             _smallText = new GUIStyle(GUI.skin.label)
@@ -182,6 +191,7 @@ namespace PureMvcDemo.Views
 
         private static void Raise(Action action)
         {
+            // 统一做空值判断，让按钮代码保持简洁。
             if (action != null)
             {
                 action();

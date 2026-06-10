@@ -6,12 +6,14 @@ using Union.Framework.PureMVC.Patterns;
 
 namespace PureMvcDemo.Commands
 {
+    // 启动命令负责搭建 PureMVC 示例的运行环境：注册 Command、Proxy、Mediator。
     public sealed class BootDemoCommand : SimpleCommand
     {
         public override void Execute(INotification notification)
         {
             PureMvcDemoFacade facade = PureMvcDemoFacade.Get();
 
+            // 动作类通知先注册到对应 Command，后续 Send(...) 才能触发业务动作。
             RegisterCommandIfNeeded(facade, PureMvcDemoNotifications.StartLearning, typeof(StartLearningCommand));
             RegisterCommandIfNeeded(facade, PureMvcDemoNotifications.SelectRole, typeof(SelectRoleCommand));
             RegisterCommandIfNeeded(facade, PureMvcDemoNotifications.RecordStep, typeof(RecordLearningStepCommand));
@@ -20,15 +22,18 @@ namespace PureMvcDemo.Commands
 
             if (!facade.HasProxy(LearningProgressProxy.NAME))
             {
+                // Proxy 保存学习进度，是这个示例的状态中心。
                 facade.RegisterProxy(new LearningProgressProxy());
             }
 
+            // Bootstrap 把 Unity 侧的 DemoScreen 放进通知体，Command 在这里取出来注册 Mediator。
             DemoBootstrapContext context = notification.Body as DemoBootstrapContext;
             DemoScreen screen = context != null ? context.Screen : null;
             if (screen != null)
             {
                 if (facade.HasMediator(DemoScreenMediator.NAME))
                 {
+                    // Play 模式反复启动时，先移除旧 Mediator，避免重复订阅 UI 事件。
                     facade.RemoveMediator(DemoScreenMediator.NAME);
                 }
 
@@ -44,6 +49,7 @@ namespace PureMvcDemo.Commands
 
         private static void RegisterCommandIfNeeded(PureMvcDemoFacade facade, string notificationName, System.Type commandType)
         {
+            // PureMVC 的 Command 注册以通知名为 key，同一个通知只需要注册一次。
             if (!facade.HasCommand(notificationName))
             {
                 facade.RegisterCommand(notificationName, commandType);
@@ -55,6 +61,7 @@ namespace PureMvcDemo.Commands
     {
         public override void Execute(INotification notification)
         {
+            // Command 不长期保存状态，需要状态时从 Facade 取出 Proxy。
             LearningProgressProxy proxy = PureMvcDemoFacade.Get().RetrieveProxy<LearningProgressProxy>();
             if (proxy != null)
             {

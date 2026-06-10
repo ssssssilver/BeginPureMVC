@@ -3,6 +3,8 @@ using Union.Framework.PureMVC.Patterns;
 
 namespace PureMvcDemo.Models
 {
+    // Proxy 是 PureMVC 里的“数据和业务状态层”。
+    // 它不直接操作 Unity 界面，只在状态变化后发送 Notification。
     public sealed class LearningProgressProxy : Proxy
     {
         public new const string NAME = "LearningProgressProxy";
@@ -21,6 +23,7 @@ namespace PureMvcDemo.Models
 
         public override void OnRegister()
         {
+            // Proxy 被 Facade 注册时初始化默认学习状态。
             ResetState();
         }
 
@@ -51,6 +54,7 @@ namespace PureMvcDemo.Models
 
         public void RecordStep(string stepId)
         {
+            // 所有业务规则都集中在 Proxy 中，View 和 Mediator 不判断这些细节。
             if (!_learningStarted)
             {
                 PublishLog("请先开始学习，再记录清单步骤。");
@@ -77,6 +81,7 @@ namespace PureMvcDemo.Models
             if (AllStepsCompleted() && !_completionNotified)
             {
                 _completionNotified = true;
+                // 完成通知是一个独立事件，Mediator 可以用它追加日志、播放效果或跳转界面。
                 Facade.Notify(new Notification(PureMvcDemoNotifications.LearningCompleted, CreateSnapshot()));
             }
         }
@@ -90,6 +95,7 @@ namespace PureMvcDemo.Models
         public void PublishCurrentState(string message)
         {
             _lastMessage = message;
+            // 状态变化时发布快照。外部只看到快照，不直接拿到 Proxy 内部字段。
             Facade.Notify(new Notification(PureMvcDemoNotifications.LearningStateChanged, CreateSnapshot()));
             PublishLog(message);
         }
@@ -112,6 +118,7 @@ namespace PureMvcDemo.Models
 
         private LearningProgressSnapshot CreateSnapshot()
         {
+            // 这里组装只读用途的状态快照，供 Mediator 转交给 View。
             LearningProgressSnapshot snapshot = new LearningProgressSnapshot
             {
                 Role = _role,
@@ -126,6 +133,7 @@ namespace PureMvcDemo.Models
 
             for (int i = 0; i < _steps.Count; i++)
             {
+                // 步骤使用 Clone，避免 UI 误改 Proxy 内部的 _steps 列表元素。
                 snapshot.Steps.Add(_steps[i].Clone());
             }
 
@@ -166,6 +174,7 @@ namespace PureMvcDemo.Models
 
         private void PublishLog(string message)
         {
+            // Proxy 只广播日志消息，真正输出到 Game 面板和 Console 的工作交给 View。
             Facade.Notify(new Notification(PureMvcDemoNotifications.LogMessage, message));
         }
     }
